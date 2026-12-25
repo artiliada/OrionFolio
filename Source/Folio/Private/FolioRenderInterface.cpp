@@ -10,6 +10,7 @@
 #include "FolioCore/FolioShaderEffects.h"
 #include "FolioFileInterface.h"
 #include "FolioModule.h"
+#include "FolioSettings.h"
 #include "FolioTextures.h"
 #include "HAL/PlatformFileManager.h"
 #include "Hash/CityHash.h"
@@ -1167,13 +1168,13 @@ TSharedPtr<FSlateDynamicImageBrush> FFolioRenderInterface::MakeDynamicBrush(cons
 }
 
 Rml::TextureHandle FFolioRenderInterface::RegisterPixels(const void* Bgra, const FIntPoint Size,
-	FSpareBake* Spare)
+	FSpareBake* Spare, const bool bPointSampled)
 {
 	const Rml::TextureHandle Handle = NextHandle++;
 	const bool bGameThread = IsInGameThread();
 
 	TUniquePtr<FTexture> Entry = MakeUnique<FTexture>();
-	if (bGameThread)
+	if (bGameThread && !bPointSampled)
 	{
 		TSharedPtr<FSlateDynamicImageBrush> Brush = MakeDynamicBrush(Spare
 			? Spare->Name.ToString()
@@ -1199,7 +1200,7 @@ Rml::TextureHandle FFolioRenderInterface::RegisterPixels(const void* Bgra, const
 	else if (UTexture2D* Generated = UTexture2D::CreateTransient(Size.X, Size.Y, PF_B8G8R8A8))
 	{
 		Generated->SRGB = true;
-		Generated->Filter = TF_Bilinear;
+		Generated->Filter = bPointSampled ? TF_Nearest : TF_Bilinear;
 		Generated->AddressX = TA_Clamp;
 		Generated->AddressY = TA_Clamp;
 		Generated->NeverStream = true;
@@ -1217,8 +1218,10 @@ Rml::TextureHandle FFolioRenderInterface::RegisterPixels(const void* Bgra, const
 		Entry->Texture.Reset(Generated);
 	}
 
-	// Off the game thread, through SFolioMirror, the UTexture copy is Slate's brush as well.
-	if (!bGameThread)
+	// Off the game thread, through SFolioMirror, the UTexture copy is Slate's brush as well. On the game
+	// thread a point-sampled image uses it too: Slate picks its sampler from a TextureObject resource's
+	// own Filter, while the native resource behind a dynamic image brush is hardcoded bilinear.
+	if (!bGameThread || bPointSampled)
 	{
 		if (!Entry->Texture.IsValid() || !FSlateApplication::IsInitialized())
 		{
@@ -1392,7 +1395,9 @@ Rml::TextureHandle FFolioRenderInterface::LoadTexture(Rml::Vector2i& OutDimensio
 		Raw[Index + 2] = static_cast<uint8>((Raw[Index + 2] * Alpha + 127) / 255);
 	}
 
-	return RegisterPixels(Raw.GetData(), Size);
+	// Only art read from a file follows the project's filtering choice. Engine-generated images keep
+	// the smooth sample they are baked for, and a game texture keeps the Filter on its UTexture.
+	return RegisterPixels(Raw.GetData(), Size, nullptr, GetDefault<UFolioSettings>()->bPixelArt);
 }
 
 Rml::TextureHandle FFolioRenderInterface::GenerateTexture(const Rml::Span<const Rml::byte> Source,

@@ -12,6 +12,7 @@
 
 class UTexture;
 class UTextureRenderTarget2D;
+class FRHISamplerState;
 
 /**
  * RmlUi's render layers, as render targets with a stencil buffer.
@@ -33,6 +34,12 @@ class UTextureRenderTarget2D;
  */
 namespace Folio
 {
+	/**
+	 * The sampler a draw needs when it differs from the bilinear, clamped default, or null to keep it.
+	 * Nearest textures take a point sampler so pixel art keeps square edges at every scale.
+	 */
+	FRHISamplerState* UISamplerFor(const FFolioDraw& Draw);
+
 	/**
 	 * Draws recorded geometry with the command list's current render targets. Scissors arrive in the space the
 	 * geometry was recorded in and are mapped by Scale and Offset, then kept inside Bounds. With bAlwaysScissor

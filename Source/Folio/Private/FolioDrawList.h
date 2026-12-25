@@ -30,6 +30,9 @@ struct FFolioDraw
 	/** Sample wrapped rather than clamped, for the one decorator that runs its coordinates past 1. */
 	bool bTiles = false;
 
+	/** Sample pointwise, for an image whose texture asks for Nearest filtering rather than smooth art. */
+	bool bPointSampled = false;
+
 	/**
 	 * The texture's alpha is straight, so the shader premultiplies the sample before it is blended.
 	 *

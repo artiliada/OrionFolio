@@ -395,10 +395,16 @@ private:
 	static TSharedPtr<struct FSlateDynamicImageBrush> MakeDynamicBrush(const FString& Name, const void* Bgra,
 		FIntPoint Size);
 
-	/** Registers decoded bytes as a texture without creating a UObject for them. */
+	/** Registers premultiplied BGRA bytes as a texture, and as a UTexture when a replay or point sampling needs one. */
 	struct FSpareBake;
-	/** Spare, when given, supplies the texture and Slate name to rewrite instead of making new ones. */
-	Rml::TextureHandle RegisterPixels(const void* Bgra, FIntPoint Size, FSpareBake* Spare = nullptr);
+	/**
+	 * Spare, when given, supplies the texture and Slate name to rewrite instead of making new ones.
+	 *
+	 * bPointSampled marks the texture Nearest for both Slate and the recorded replays. Only file art asks
+	 * for it: a gradient or shader effect is baked at the size it is drawn at and has to stay smooth.
+	 */
+	Rml::TextureHandle RegisterPixels(const void* Bgra, FIntPoint Size, FSpareBake* Spare = nullptr,
+		bool bPointSampled = false);
 	static void RewritePixels(UTexture2D* Texture, const void* Bgra, FIntPoint Size);
 
 	/** Registers a baked sheet as a field page if it has a sidecar. Zero if it is ordinary art. */

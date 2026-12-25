@@ -1,6 +1,7 @@
 #include "FolioWorldPass.h"
 
 #include "FolioDrawList.h"
+#include "FolioLayerStack.h"
 #include "FolioModule.h"
 #include "FolioWorldDocument.h"
 #include "FolioWorldShader.h"
@@ -655,9 +656,9 @@ void FFolioWorldPass::AddSurface(FRDGBuilder& GraphBuilder, const FSceneView& Vi
 				Local.MsdfEffect = Draw.Effect;
 				Local.UIOptions = FVector4f(Draw.bStraightAlpha ? 1.0f : 0.0f,
 					Draws->ShouldDecodeSrgb() ? 0.0f : 1.0f, 0.0f, 0.0f);
-				if (Draw.bTiles)
+				if (FRHISamplerState* Sampler = Folio::UISamplerFor(Draw))
 				{
-					Local.UISampler = TStaticSamplerState<SF_Bilinear, AM_Wrap, AM_Wrap, AM_Wrap>::GetRHI();
+					Local.UISampler = Sampler;
 				}
 
 				SetShaderParameters(RHICmdList, VertexShader, VertexShader.GetVertexShader(), Local);

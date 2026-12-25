@@ -95,6 +95,7 @@ FFolioDraw& FFolioDrawList::StartDraw()
 	Draw.bMasked = false;
 	Draw.bMaskInverted = false;
 	Draw.bTiles = false;
+	Draw.bPointSampled = false;
 	Draw.bStraightAlpha = false;
 	Draw.Field = FVector4f::Zero();
 	Draw.Effect = FVector4f::Zero();
@@ -130,6 +131,7 @@ void FFolioDrawList::AddTriangles(const TArray<FSlateVertex>& Vertices, const TA
 	Draw.bMasked = bMasked;
 	Draw.bMaskInverted = bMaskInverted;
 	Draw.bTiles = bTiles;
+	Draw.bPointSampled = Texture->Filter == TF_Nearest;
 	Draw.bStraightAlpha = bStraightAlpha;
 	Convert(Vertices, Indices, Offset, /*bUnpremultiply*/ false, bDecodeSrgb, Draw, Transform);
 

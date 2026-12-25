@@ -57,6 +57,17 @@ public:
 	bool bShowPluginDocumentsInPicker = true;
 
 	/**
+	 * Sample images loaded from files pointwise rather than smoothly.
+	 *
+	 * Pixel art is authored at its own pixel grid and drawn at whatever size the layout asks for; linear
+	 * filtering smears every edge as soon as the two differ. Generated images (gradients, shadows, filters
+	 * and masks) stay smooth, and a game texture named through folio:// keeps the Filter set on its
+	 * UTexture, so one set to Nearest is also sampled pointwise.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Images")
+	bool bPixelArt = false;
+
+	/**
 	 * Updates documents drawn on Slate (style, layout, animation) on a worker thread while the world ticks,
 	 * which frees that time on the game thread. What is drawn is then one frame behind the game. Applies to
 	 * widgets whose Update Thread is Project Default.

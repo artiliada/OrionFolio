@@ -1305,6 +1305,21 @@ void FFolioLayerStack::Resolve(FLayer& Layer)
 		});
 }
 
+FRHISamplerState* Folio::UISamplerFor(const FFolioDraw& Draw)
+{
+	if (Draw.bPointSampled)
+	{
+		return Draw.bTiles
+			? TStaticSamplerState<SF_Point, AM_Wrap, AM_Wrap, AM_Wrap>::GetRHI()
+			: TStaticSamplerState<SF_Point, AM_Clamp, AM_Clamp, AM_Clamp>::GetRHI();
+	}
+	if (Draw.bTiles)
+	{
+		return TStaticSamplerState<SF_Bilinear, AM_Wrap, AM_Wrap, AM_Wrap>::GetRHI();
+	}
+	return nullptr;
+}
+
 void Folio::DrawRecorded(FRHICommandList& RHICmdList, const FFolioUIParameters& Parameters, const TConstArrayView<const FFolioDraw*> Draws,
 	const FIntRect& Viewport, const FVector2f ScissorScale, const FVector2f ScissorOffset, const FIntRect& ScissorBounds,
 	const bool bAlwaysScissor, const bool bSequentialMasks, const bool bSlateGamma)
@@ -1474,10 +1489,9 @@ void Folio::DrawRecorded(FRHICommandList& RHICmdList, const FFolioUIParameters& 
 		PassParameters.MsdfEffect = Draw.Effect;
 		PassParameters.UIOptions =
 			FVector4f(Draw.bStraightAlpha ? 1.0f : 0.0f, bSlateGamma ? 1.0f : 0.0f, 0.0f, 0.0f);
-		if (Draw.bTiles)
+		if (FRHISamplerState* Sampler = UISamplerFor(Draw))
 		{
-			PassParameters.UISampler =
-				TStaticSamplerState<SF_Bilinear, AM_Wrap, AM_Wrap, AM_Wrap>::GetRHI();
+			PassParameters.UISampler = Sampler;
 		}
 		if (Draw.Texture.IsValid() && Draw.Texture->GetResource())
 		{
